@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-22.04
 
     env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: /home/runner/.buildozer/android/platform/android-sdk
+      ANDROID_SDK_ROOT: /home/runner/.buildozer/android/platform/android-sdk
 
     steps:
       - name: Descargar repositorio
@@ -44,33 +44,33 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           pip install buildozer cython==0.29.36
 
-      - name: Descargar e instalar Android SDK
+      - name: Instalar Android SDK en carpeta escribible
         run: |
-          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+
+          mkdir -p "$SDK_ROOT/cmdline-tools"
 
           curl -fL \
             https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
             -o /tmp/android-tools.zip
 
-          mkdir -p /tmp/android-tools
-          unzip -q /tmp/android-tools.zip -d /tmp/android-tools
+          unzip -q /tmp/android-tools.zip -d "$SDK_ROOT/cmdline-tools"
 
-          cp -R /tmp/android-tools/cmdline-tools/. \
-            "$ANDROID_HOME/cmdline-tools/latest/"
+          mv "$SDK_ROOT/cmdline-tools/cmdline-tools" \
+             "$SDK_ROOT/cmdline-tools/latest"
 
-          mkdir -p "$ANDROID_HOME/tools/bin"
+          mkdir -p "$SDK_ROOT/tools/bin"
 
           ln -sfn \
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "$ANDROID_HOME/tools/bin/sdkmanager"
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT/tools/bin/sdkmanager"
 
-          chmod +x "$ANDROID_HOME/tools/bin/sdkmanager"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
-          echo "Verificando sdkmanager:"
-          ls -l "$ANDROID_HOME/tools/bin/sdkmanager"
-          "$ANDROID_HOME/tools/bin/sdkmanager" --version
+          "$SDK_ROOT/tools/bin/sdkmanager" --version
 
-      - name: Instalar plataformas Android
+      - name: Instalar componentes Android
         run: |
           SDKMANAGER="$ANDROID_HOME/tools/bin/sdkmanager"
 
@@ -79,29 +79,21 @@ jobs:
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
             "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0"
+            "build-tools;35.0.0" \
+            "ndk;27.3.13750724"
 
-      - name: Verificar sdkmanager
+      - name: Verificar Android SDK
         run: |
-          test -x "$ANDROID_HOME/tools/bin/sdkmanager"
-          echo "sdkmanager instalado correctamente"
-      - name: Diagnosticar Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          find /usr/local/lib/android/sdk -name sdkmanager -type f
-          ls -la /usr/local/lib/android/sdk/tools/bin/ || true
-          grep -E 'android.sdk_path|android.skip_update' buildozer.spec
+          ls -la "$ANDROID_HOME/tools/bin/"
+          ls -la "$ANDROID_HOME/build-tools/"
+          ls -la "$ANDROID_HOME/platforms/"
+          ls -la "$ANDROID_HOME/ndk/"
 
       - name: Compilar aplicación
         run: |
           buildozer -v android debug
 
-      - name: Compilar aplicación
-        run: |
-          buildozer -v android debug
-
-      - name: Descargar APK
+      - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: Calculadora-APK
