@@ -85,6 +85,17 @@ jobs:
         run: |
           test -x "$ANDROID_HOME/tools/bin/sdkmanager"
           echo "sdkmanager instalado correctamente"
+      - name: Diagnosticar Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          find /usr/local/lib/android/sdk -name sdkmanager -type f
+          ls -la /usr/local/lib/android/sdk/tools/bin/ || true
+          grep -E 'android.sdk_path|android.skip_update' buildozer.spec
+
+      - name: Compilar aplicación
+        run: |
+          buildozer -v android debug
 
       - name: Compilar aplicación
         run: |
