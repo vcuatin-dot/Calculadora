@@ -1,94 +1,42 @@
 name: CI
-
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-20.04
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v2
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      # used to cache dependencies with a timeout
+      - name: Get Date
+        id: get-date
+        run: |
+          echo "::set-output name=date::$(/bin/date -u "+%Y%m%d")"
+        shell: bash
+
+      - name: Cache Buildozer global directory
+        uses: actions/cache@v2
         with:
-          python-version: "3.10"
+          path: .buildozer_global
+          key: buildozer-global-${{ hashFiles('buildozer.spec') }} # Replace with your path
 
-      - name: Install Android dependencies
-        run: |
-          sudo apt update
-          sudo apt install -y \
-            build-essential \
-            git \
-            zip \
-            unzip \
-            openjdk-17-jdk \
-            python3-pip \
-            libffi-dev \
-            libssl-dev \
-            autoconf \
-            automake \
-            libtool
-            
-      - name: Install Android SDK tools (including aidl)
-        run: |
-            mkdir -p $HOME/android-sdk
-            export ANDROID_HOME=$HOME/android-sdk
-            export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-
-            yes | sdkmanager --licenses || true
-      - name: Install Android SDK Command Line Tools
-        run: |
-          sudo apt update
-          sudo apt install -y wget unzip
-
-            mkdir -p $HOME/android-sdk/cmdline-tools
-            cd $HOME/android-sdk/cmdline-tools
-
-                 wget https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O tools.zip
-                unzip tools.zip
-                mv cmdline-tools latest
-
-              echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
-              echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-              echo "$HOME/android-sdk/platform-tools" >> $GITHUB_PATH
-
-            sdkmanager "platform-tools" \
-                       "platforms;android-33" \
-                      "build-tools;33.0.2"
-
-      - name: Install Buildozer
-        run: |
-          python -m pip install --upgrade pip
-          pip install buildozer cython virtualenv
-
-      - name: Clean previous build
-        run: |
-          rm -rf .buildozer
-          rm -rf bin
-
-      - name: Build APK
-        run: |
-          buildozer android debug
-
-      - name: Show APK files
-        run: |
-          find . -name "*.apk"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/cache@v2
         with:
-          name: Calculadora-APK
-          path: bin/*.apk
+          path: .buildozer
+          key: ${{ runner.os }}-${{ steps.get-date.outputs.date }}-${{ hashFiles('buildozer.spec') }}
 
-      - name: Upload Logs
-        if: failure()
-        uses: actions/upload-artifact@v4
+      - name: Build with Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
         with:
-          name: build-logs
-          path: |
-            .buildozer/**/*.log
+          command: buildozer android debug
+          buildozer_version: stable
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v2
+        with:
+          name: package
+          path: ${{ steps.buildozer.outputs.filename }}
