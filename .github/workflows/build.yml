@@ -1,4 +1,6 @@
+
 name: CI
+
 on:
   push:
     branches: [ main ]
@@ -8,26 +10,20 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - uses: actions/checkout@v4
+      # Descargar el repositorio
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      # used to cache dependencies with a timeout
-      - name: Get Date
-        id: get-date
-        run: |
-          echo "::set-output name=date::$(/bin/date -u "+%Y%m%d")"
-        shell: bash
-
+      # Guardar en caché las herramientas de Android
       - name: Cache Buildozer global directory
         uses: actions/cache@v4
         with:
           path: .buildozer_global
-          key: buildozer-global-${{ hashFiles('buildozer.spec') }} # Replace with your path
+          key: buildozer-global-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-global-
 
-      - uses: actions/cache@v4
-        with:
-          path: .buildozer
-          key: ${{ runner.os }}-${{ steps.get-date.outputs.date }}-${{ hashFiles('buildozer.spec') }}
-
+      # Compilar la aplicación Android
       - name: Build with Buildozer
         uses: ArtemSBulgakov/buildozer-action@v1
         id: buildozer
@@ -35,8 +31,10 @@ jobs:
           command: buildozer android debug
           buildozer_version: stable
 
-      - name: Upload artifacts
+      # Subir el APK generado
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: package
+          name: Calculadora-APK
           path: ${{ steps.buildozer.outputs.filename }}
+          if-no-files-found: error
