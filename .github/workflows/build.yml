@@ -88,6 +88,17 @@ jobs:
           ls -la "$ANDROID_HOME/build-tools/"
           ls -la "$ANDROID_HOME/platforms/"
           ls -la "$ANDROID_HOME/ndk/"
+      - name: Verificar rutas de Buildozer
+        run: |
+          echo "Configuración del archivo:"
+          grep -nE '^\[app\]|^android.sdk_path|^android.ndk_path' buildozer.spec
+
+          echo "Verificando SDK:"
+          ls -l "$ANDROID_HOME/tools/bin/sdkmanager"
+
+          echo "Verificando NDK:"
+          ls -la "$ANDROID_HOME/ndk/27.3.13750724"
+
 
       - name: Compilar aplicación
         run: |
