@@ -1,5 +1,16 @@
-
 [app]
+
+android.sdk_path = /home/runner/.buildozer/android/platform/android-sdk
+
+android.ndk_path = /home/runner/.buildozer/android/platform/android-sdk/ndk/27.3.13750724
+
+android.api = 35
+android.minapi = 23
+android.ndk = 27c
+android.ndk_api = 23
+
+android.skip_update = True
+android.accept_sdk_license = True
 
 title = Calculadora
 package.name = calculadora
