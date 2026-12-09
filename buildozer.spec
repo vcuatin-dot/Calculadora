@@ -12,6 +12,8 @@ android.ndk_api = 23
 android.skip_update = True
 android.accept_sdk_license = True
 
+android.archs = arm64-v8a, armeabi-v7a
+
 title = Calculadora
 package.name = calculadora
 package.domain = org.test
@@ -30,19 +32,7 @@ fullscreen = 0
 presplash.filename = %(source.dir)s/calcu.png
 icon.filename = %(source.dir)s/calcu.png
 
-# Android
-android.api = 35
-android.minapi = 23
-android.ndk = 27c
-android.ndk_api = 23
 
-android.sdk_path = /usr/local/lib/android/sdk
-android.ndk_path = /usr/local/lib/android/sdk/ndk/27.3.13750724
-
-android.skip_update = True
-android.accept_sdk_license = True
-
-android.archs = arm64-v8a, armeabi-v7a
 
 # Bootstrap
 p4a.bootstrap = sdl2
